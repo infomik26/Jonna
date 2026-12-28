@@ -68,6 +68,7 @@ td+td,th+th{text-align:right}
 @keyframes sway{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-3px) rotate(1.5deg)}}
 @media (min-width:700px) and (min-height:500px){.stroll{width:170px}}
 textarea{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
+.three>button{flex:1 0 28%}.rule{padding:12px 16px;margin-top:8px}.sent u{text-underline-offset:4px}
 #bonus{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));max-width:420px;margin:auto;padding:14px 18px;background:#f2b700;color:#1d2230;font-weight:700;text-align:center;border-radius:14px;box-shadow:0 4px 16px #0004;pointer-events:none;z-index:9}
 .version{margin:0 0 8px;font-size:13px;text-align:center}
 .good{color:var(--ok);font-weight:600}.bad{color:var(--no);font-weight:600}
@@ -115,10 +116,11 @@ button.mini{padding:4px 10px;min-height:36px;margin-left:6px}
 <script src="vokabeln.js"></script>
 <script src="saetze.js"></script>
 <script src="gespraeche.js"></script>
+<script src="ifsaetze.js"></script>
 <script>
 // Gespeicherte Werte (KEY und alle Felder in P) müssen in jeder neuen Version lesbar bleiben: nie umbenennen oder löschen.
 // Bei jeder Änderung an der App hochzählen, Datum und Uhrzeit anpassen
-const VERSION="Version 44 · 28.12.2026, 11:55 Uhr";
+const VERSION="Version 46 · 28.12.2026, 12:20 Uhr";
 const V=`be|was/were|been|sein
 have|had|had|haben
 do|did|done|tun, machen
@@ -417,8 +419,8 @@ const norm=t=>t.toLowerCase().replace(/\(.*?\)/g,"").replace(/[!?.'’-]/g,"").r
 const parts=t=>t.split(/[,\/]/).map(x=>x.trim()).filter(Boolean);
 const BYDE={};
 for(const id of DECKS.w.ids)for(const m of parts(W[id].de))(BYDE[m]=BYDE[m]||[]).push(W[id].en);
-// Die 50 gebräuchlichsten unregelmäßigen Verben: V ist oben nach Häufigkeit sortiert. Eigener Lernstand unter "u:".
-DECKS.u={name:"Unregelmäßige Verben",labels:["Simple Past","Past Participle"],ids:DECKS.v.ids.slice(0,50).map(v=>{const id="u:"+W[v].base;W[id]={...W[v],id,d:"u",en:W[v].base};return id})};
+// Die 100 gebräuchlichsten unregelmäßigen Verben: V ist oben nach Häufigkeit sortiert. Eigener Lernstand unter "u:".
+DECKS.u={name:"Unregelmäßige Verben",labels:["Simple Past","Past Participle"],ids:DECKS.v.ids.slice(0,100).map(v=>{const id="u:"+W[v].base;W[id]={...W[v],id,d:"u",en:W[v].base};return id})};
 const verb=w=>w.d=="u"?W["v:"+w.en]:w;
 const sameVerb=de=>DECKS.v.ids.filter(i=>parts(W[i].de).some(m=>parts(de).includes(m))).map(i=>W[i].base);
 const cur=()=>P.area=="w"||P.area=="u"?P.area:P.deck;
@@ -438,6 +440,7 @@ function bothForms(input,v){
   const t=formWords(input);return fits(t)||t.length>2&&t[0]==v.base&&fits(t.slice(1));
 }
 function check(w,i,input){
+  if(w.d=="i")return w.good.some(a=>normS(a)==normS(input));
   if(w.d=="v")return bothForms(input,W[w.id]);
   if(w.d=="g")return w.all.some(a=>normT(a)==normT(input));
   if(w.d=="s")return normS(input)==normS(w.forms[0]);
@@ -447,6 +450,13 @@ function check(w,i,input){
 }
 DECKS.s={name:"Sätze",labels:["Auf Englisch"],ids:[]};
 for(const [en,de] of (typeof SAETZE=="undefined"?[]:SAETZE)){const id="s:"+en;W[id]={id,d:"s",en,de,base:de,forms:[en]};DECKS.s.ids.push(id)}
+// if-Sätze: Lückensätze nach Typ
+const IFS={},IFT=typeof IF_TYPEN=="undefined"?{}:IF_TYPEN,IFORDER=["0","1","2","3","M"].filter(k=>IFT[k]);
+for(const l of (typeof IFSAETZE=="undefined"?[]:IFSAETZE.split("\n"))){
+  const [t,satz,verb,ok,falsch,de]=l.split("|"),id="i:"+satz,good=ok.split("/");
+  const full=satz.replace("___",good[0]);
+  W[id]={id,d:"i",typ:t,satz,verb,good,bad:falsch.split("/"),de,en:full,base:satz.replace("___","…"),forms:[good[0]]};(IFS[t]=IFS[t]||[]).push(id);
+}
 // Antworten aus den Gesprächen, damit auch sie unter „Wiederholen“ abgefragt werden können
 for(const g of (typeof GESPRAECHE=="undefined"?[]:GESPRAECHE))g.r.forEach((t,i)=>{const id="g:"+g.t+":"+i;W[id]={id,d:"g",en:t[3].split("|")[0],de:t[2],base:t[2],forms:[t[3].split("|")[0]],partner:t[0],all:t[3].split("|")}});
 const normS=t=>t.toLowerCase().replace(/[’‘´`]/g,"'").replace(/\bwon't\b/g,"will not").replace(/\bcan't\b|\bcannot\b/g,"can not").replace(/n't\b/g," not").replace(/'m\b/g," am").replace(/'re\b/g," are").replace(/'ve\b/g," have").replace(/'ll\b/g," will").replace(/'d\b/g," would").replace(/\b(it|he|she|that|what|where|there|how|who)'s\b/g,"$1 is").replace(/\blet's\b/g,"let us").replace(/[.,!?;:'"-]/g,"").replace(/\s+/g," ").trim();
@@ -460,7 +470,7 @@ function tilesFor(en){
 const KEY="irr-trainer-v1",GAP=[1,1,3,7,14,30];
 const app=document.getElementById("app");
 const today=()=>{const n=new Date();return Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5)};
-let P={items:{},days:{},log:{},seen:{},once:{},all:{},redo:{},learn:{},heard:{},miss:{},daily:{},goal:10,deck:"v",mode:"write",set:0,area:"v",topic:"all",dir:"de",sn:10,smode:"tiles",gmode:"write",talks:{},earned:{},coins:{got:0,paid:0,last:0,at:0}};
+let P={items:{},days:{},log:{},seen:{},once:{},all:{},redo:{},learn:{},heard:{},miss:{},daily:{},goal:10,deck:"v",mode:"write",set:0,area:"v",topic:"all",dir:"de",sn:10,smode:"tiles",gmode:"write",itype:"all",imode:"write",talks:{},earned:{},coins:{got:0,paid:0,last:0,at:0}};
 let S=null,view="home",ref=null,cloudOk=false,saving=false,dirty=false,speaker=null,note="";
 
 // Verlauf: jede Antwort zählt, auch Wiederholungen. all = [richtig, falsch] pro Tag.
@@ -504,7 +514,7 @@ function merge(o){
   const c=o.coins;if(c){const m=P.coins;m.got=Math.max(m.got,Number(c.got)||0);m.paid=Math.max(m.paid,Number(c.paid)||0);if((Number(c.at)||0)>m.at){m.at=Number(c.at);m.last=Number(c.last)||0}}
   for(const k in o.earned||{})P.earned[k]=Math.max(P.earned[k]||0,Number(o.earned[k])||0);
   for(const k in o.talks||{})P.talks[k]=Math.max(P.talks[k]||0,Number(o.talks[k])||0);
-  if((o.set||0)>P.set){P.set=Number(o.set);P.goal=[5,10,20].includes(o.goal)?o.goal:10;P.deck=DECKS[o.deck]&&o.deck!="w"&&o.deck!="s"?o.deck:"v";P.mode=o.mode=="cards"?"cards":"write";P.area=["w","u"].includes(o.area)?o.area:"v";P.topic=TOPICS[o.topic]?o.topic:"all";P.dir=o.dir=="en"?"en":"de";P.sn=[10,20,0].includes(o.sn)?o.sn:10;P.smode=o.smode=="write"?"write":"tiles";P.gmode=o.gmode=="pick"?"pick":"write"}
+  if((o.set||0)>P.set){P.set=Number(o.set);P.goal=[5,10,20].includes(o.goal)?o.goal:10;P.deck=DECKS[o.deck]&&o.deck!="w"&&o.deck!="s"?o.deck:"v";P.mode=o.mode=="cards"?"cards":"write";P.area=["w","u"].includes(o.area)?o.area:"v";P.topic=TOPICS[o.topic]?o.topic:"all";P.dir=o.dir=="en"?"en":"de";P.sn=[10,20,0].includes(o.sn)?o.sn:10;P.smode=o.smode=="write"?"write":"tiles";P.gmode=o.gmode=="pick"?"pick":"write";P.itype=IFT[o.itype]?String(o.itype):"all";P.imode=o.imode=="pick"?"pick":"write"}
 }
 try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 
@@ -531,8 +541,8 @@ async function connect(){
     if(snap.exists)merge(snap.data());
     else if(snap.metadata?.fromCache)return;
     settle();cloudOk=true;dirty=Object.keys(P.items).length>0;flush();
-    if(view=="home"||view=="log"||view=="daily"||view=="saetze"||view=="talks"||view=="redo")render();
-  }catch(e){note="Fortschritt wird gerade nur auf diesem Gerät gespeichert.";if(view=="home"||view=="log"||view=="daily"||view=="saetze"||view=="talks"||view=="redo")render()}
+    if(view=="home"||view=="log"||view=="daily"||view=="saetze"||view=="talks"||view=="redo"||view=="ifs")render();
+  }catch(e){note="Fortschritt wird gerade nur auf diesem Gerät gespeichert.";if(view=="home"||view=="log"||view=="daily"||view=="saetze"||view=="talks"||view=="redo"||view=="ifs")render()}
 }
 
 const streak=()=>{let d=today(),n=0;if(!P.days[d])d--;while(P.days[d]){n++;d--}return n};
@@ -639,7 +649,7 @@ async function newDay(){
   if(settled==today()||!settled)return;
   try{if(cloudOk){const snap=await ref.get();if(snap.exists)merge(snap.data())}}catch(e){return}
   if(settle())save();
-  if(["home","log","daily","saetze","talks","redo"].includes(view))render();
+  if(["home","log","daily","saetze","talks","redo","ifs"].includes(view))render();
 }
 const earnedAll=()=>P.coins.got+bonuses()*BONUS_CT;
 let lastTouch=0,lastTick=Date.now(),lastSave=Date.now();
@@ -689,9 +699,9 @@ function pay(){
   confirmPay=false;P.coins.last=b;P.coins.at=Date.now();P.coins.paid=earnedAll()-lost();save();render();
 }
 function grade(ok){
-  if(ok)earn(W[S.q[0]].d=="s"?2:1);
+  if(ok)earn(W[S.q[0]].d=="s"||W[S.q[0]].d=="i"?2:1);
   const w=W[S.q[0]],wait=ok?celebrate():bleat();
-  const speak=()=>{if(w.d=="s"||w.d=="g")talk([{text:w.en,language:"en"}]);else if(w.d=="v"||w.d=="u")repeat(verb(w),ok)};
+  const speak=()=>{if(w.d=="s"||w.d=="g"||w.d=="i")talk([{text:w.en,language:"en"}]);else if(w.d=="v"||w.d=="u")repeat(verb(w),ok)};
   if(wait)setTimeout(speak,wait);else speak();
   if(ok)S.r=(S.r||0)+1;else S.w=(S.w||0)+1
   const id=S.q[0],t=today();
@@ -725,7 +735,7 @@ const clean=s=>s.toLowerCase().trim().replace(/\s+/g," ");
 const matches=(input,answer)=>{const ok=answer.split("/"),got=clean(input).split(/[\/, ]+/).filter(Boolean);return got.length>0&&got.every(g=>ok.includes(g))};
 function say(w){
   w=verb(w);
-  if(w.d=="s"||w.d=="g")return talk([{text:w.en,language:"en"}]);
+  if(w.d=="s"||w.d=="g"||w.d=="i")return talk([{text:w.en,language:"en"}]);
   if(w.d=="w")return talk([{text:enText(w),language:"en"}]);
   const forms=w.id=="v:read"?["red","red"]:w.forms.map(f=>f.replace(/\//g," or "));
   talk([{text:[w.base,...forms].join(". "),language:"en"}]);
@@ -768,7 +778,7 @@ const NACH=w=>`<p class="forms">🗣️ Sprich mir nach:<br>${w.base} – ${w.fo
 const sayBtn=()=>canTalk()?`<p class="center"><button type="button" data-a="say" data-id="${S.q[0]}">🔊 Anhören</button></p>`:"";
 const chips=(key,opts)=>`<div class="row">${opts.map(([v,l])=>`<button data-a="pick" data-k="${key}" data-v="${v}" aria-pressed="${P[key]==v}">${l}</button>`).join("")}</div>`;
 
-const tabs=()=>{const on=a=>view=="home"&&(P.area||"v")==a;return `<p class="mut version">${VERSION}</p><nav class="row tabs"><button data-a="tab" data-v="v" aria-pressed="${on("v")}">Üben</button><button data-a="quiz" aria-pressed="${on("w")}">Vokabeln</button><button data-a="saetze" aria-pressed="${view=="saetze"}">Sätze</button><button class="talkbtn" data-a="talks" aria-pressed="${view=="talks"}">★ Gespräch</button><button data-a="daily" aria-pressed="${view=="daily"}">Täglich${P.daily[today()]?.done?" ✓":" •"}</button><button data-a="log" aria-pressed="${view=="log"}">Verlauf</button><button data-a="uquiz" aria-pressed="${on("u")}">Unregelmäßige Verben (Top 50)</button><button data-a="redo" aria-pressed="${view=="redo"}">Wiederholen (${openErrors().length})</button></nav>${bankView()}`};
+const tabs=()=>{const on=a=>view=="home"&&(P.area||"v")==a;return `<p class="mut version">${VERSION}</p><nav class="row tabs"><button data-a="tab" data-v="v" aria-pressed="${on("v")}">Üben</button><button data-a="quiz" aria-pressed="${on("w")}">Vokabeln</button><button data-a="saetze" aria-pressed="${view=="saetze"}">Sätze</button><button class="talkbtn" data-a="talks" aria-pressed="${view=="talks"}">★ Gespräch</button><button data-a="daily" aria-pressed="${view=="daily"}">Täglich${P.daily[today()]?.done?" ✓":" •"}</button><button data-a="log" aria-pressed="${view=="log"}">Verlauf</button><button data-a="ifs" aria-pressed="${view=="ifs"}">if-Sätze</button><button data-a="uquiz" aria-pressed="${on("u")}">Unregelmäßige Verben (Top 100)</button><button data-a="redo" aria-pressed="${view=="redo"}">Wiederholen (${openErrors().length})</button></nav>${bankView()}`};
 function vocabHome(){
   const n=P.days[today()]||0,ids=idsOf("w"),s=streak();
   return tabs()+`<div class="home"><div><h1>Vokabeln</h1><p class="mut">Grundwortschatz A1 und A2.</p>
@@ -785,16 +795,45 @@ function vocabHome(){
 }
 function verbsHome(){
   const ids=DECKS.u.ids;
-  return tabs()+`<div class="narrow"><h1>Unregelmäßige Verben</h1><p class="mut">Die 50 gebräuchlichsten. Du siehst das deutsche Verb und schreibst das englische.</p>
+  return tabs()+`<div class="narrow"><h1>Unregelmäßige Verben</h1><p class="mut">Die 100 gebräuchlichsten. Du siehst das deutsche Verb und schreibst das englische.</p>
   <div class="card"><b>${known("u")} von ${ids.length} sitzen</b><div class="bar"><i style="width:${known("u")/ids.length*100}%"></i></div><p class="mut">${dueCount("u")} zur Wiederholung fällig</p></div>
   <h2>Wörter pro Runde und Tag</h2>${chips("goal",[[5,"5"],[10,"10"],[20,"20"]])}
   <button class="pri" data-a="uquiz">Runde starten</button>
   <p class="center"><button data-a="hear">🎧 Vorlesen: Englisch und Deutsch</button></p>
-  <p class="center"><button data-a="list">Alle 50 Verben nachschlagen</button></p><p class="mut center">${note}</p></div>`;
+  <p class="center"><button data-a="list">Alle 100 Verben nachschlagen</button></p><p class="mut center">${note}</p></div>`;
+}
+function ifHome(){
+  const ids=P.itype=="all"?IFORDER.flatMap(k=>IFS[k]):IFS[P.itype]||[],right=ids.filter(i=>P.items[i]&&P.items[i][0]>0).length;
+  const show=P.itype=="all"?IFORDER:[P.itype];
+  return tabs()+`<div class="home"><div><h1>if-Sätze</h1><p class="mut">Setz das Verb in der richtigen Zeit ein.</p>
+  <div class="card"><b>${right} von ${ids.length} Sätzen geschafft</b><div class="bar"><i style="width:${ids.length?right/ids.length*100:0}%"></i></div></div>
+  <h2>Welche if-Sätze?</h2>${chips("itype",[["all","Alle"],...IFORDER.map(k=>[k,IFT[k].name])]).replace('class="row"','class="row three"')}
+  <h2>Wie üben?</h2>${chips("imode",[["write","Schreiben"],["pick","Antwort wählen"]])}
+  <h2>Sätze pro Runde</h2>${chips("goal",[[5,"5"],[10,"10"],[20,"20"]])}
+  <button class="pri" data-a="iquiz">Runde starten</button><p class="mut center">${note}</p></div>
+  <div><h2>So geht's</h2>${show.map(k=>`<div class="card rule"><b>${IFT[k].name}: ${IFT[k].was}</b><p>${IFT[k].regel}</p><p class="mut">${IFT[k].bsp}</p></div>`).join("")}</div></div>`;
+}
+function startIf(){
+  const t=today(),ids=P.itype=="all"?IFORDER.flatMap(k=>IFS[k]):IFS[P.itype]||[],mix=a=>a.sort(()=>Math.random()-.5);
+  const q=[...ids.filter(i=>P.items[i]&&P.items[i][1]<=t),...mix(ids.filter(i=>!P.items[i])),...ids.filter(i=>P.items[i]&&P.items[i][1]>t).sort((a,b)=>P.items[a][0]-P.items[b][0])].slice(0,P.goal);
+  S={q,total:q.length,done:0,first:{},right:0,missed:[],result:null,show:false,typed:[],quiz:"iquiz",ifs:true};
+  view="practice";render();scrollTo(0,0);
+}
+function ifView(){
+  const w=W[S.q[0]],r=S.result,t=IFT[w.typ];
+  if(S.optFor!=w.id+S.q.length){S.optFor=w.id+S.q.length;S.iopts=[w.good[0],...w.bad].sort(()=>Math.random()-.5)}
+  const input=P.imode=="pick"?(r?"":S.iopts.map((o,k)=>`<button type="button" class="opt" data-a="ipick" data-v="${k}">${o}</button>`).join(""))
+    :`<label for="i0">Was fehlt?</label><input id="i0" autocapitalize="none" autocorrect="off" spellcheck="false" ${r?`readonly class="${r[0]?"ok":"no"}"`:""}>`;
+  return `<div class="narrow"><div class="top"><button data-a="${S.redo?"redo":"ifs"}">✕ Beenden</button><span class="mut">${money()} · ${S.done} / ${S.total}</span></div>
+  <div class="bar"><i style="width:${S.done/S.total*100}%"></i></div>
+  <div class="card"><p class="center mut">${t.name}: ${t.was}</p><p class="sent">${w.satz.replace("___",r?`<u class="${r[0]?"good":"bad"}">${w.good[0]}</u>`:"_____")}${r?"":` <span class="mut">(${w.verb})</span>`}</p><p class="center mut">${w.de}</p>${againNote(w.id)}
+  <form id="f" autocomplete="off">${input}
+  ${r?`<p class="fb ${r[0]?"ok":"no"}" role="status">${r[0]?"Richtig!":"Noch nicht. Richtig ist: "+w.good[0]}</p>${r[0]?"":`<p>${t.regel}</p>`}${canTalk()?`<p class="center"><button type="button" data-a="say" data-id="${w.id}">🔊 Anhören</button></p>`:""}<button class="pri" id="go">Weiter</button>`
+  :`${P.imode=="pick"?"":`<button class="pri">Prüfen</button>`}<p class="center"><button type="button" data-a="skip">Weiß ich nicht</button></p>`}</form></div></div>`;
 }
 const openErrors=()=>Object.keys(P.redo).filter(i=>P.redo[i][1]&&W[i]).sort((a,b)=>P.redo[a][0]-P.redo[b][0]);
 function redoView(){
-  const ids=openErrors(),kind={w:"Vokabel",u:"Verb",v:"Verbformen",n:"Plural",a:"Steigerung",s:"Satz",g:"Gespräch"};
+  const ids=openErrors(),kind={w:"Vokabel",u:"Verb",v:"Verbformen",n:"Plural",a:"Steigerung",s:"Satz",g:"Gespräch",i:"if-Satz"};
   return tabs()+`<div class="narrow"><h1>Wiederholen</h1><p class="mut">Hier sammeln sich deine Fehler. Was du wiederholst, verschwindet von der Liste. Der Rest bleibt für den nächsten Tag stehen.</p>
   ${ids.length?`<button class="pri" data-a="rstart">${ids.length==1?"1 Fehler":ids.length+" Fehler"} wiederholen</button>
   <div class="card"><table>${ids.map(i=>`<tr><td>${W[i].de}</td><td class="mut">${kind[W[i].d]}</td></tr>`).join("")}</table></div>`:`<p class="card">Keine Fehler offen ✓</p>`}<p class="mut center">${note}</p></div>`;
@@ -960,6 +999,11 @@ function render(){
     <button class="pri" data-a="start">Runde starten</button>
     <p class="center"><button data-a="hear">🎧 Vorlesen: Englisch und Deutsch</button></p>
     <p class="center"><button data-a="list">Alle Formen nachschlagen</button></p><p class="mut center">${note}</p></div></div>`;
+  }else if(view=="ifs"){
+    app.innerHTML=ifHome();
+  }else if(view=="practice"&&W[S.q[0]].d=="i"){
+    app.innerHTML=ifView();
+    const e=document.getElementById("i0");if(e){e.value=S.typed[0]||"";if(!S.result)e.focus()}
   }else if(view=="redo"){
     app.innerHTML=redoView();
   }else if(view=="talks"){
@@ -992,9 +1036,9 @@ function render(){
     S.typed.forEach((v,i)=>{const e=document.getElementById("i"+i);if(e)e.value=v});
     if((P.mode=="write"||S.quiz)&&!r)document.getElementById("i0").focus();
   }else if(view=="done"){
-    app.innerHTML=`<div class="narrow"><h1>Runde geschafft</h1><div class="card center"><p class="word">${S.right} / ${S.total}</p><p class="mut">beim ersten Versuch richtig</p><p>💰 Kontostand: <b>${euro(balance())}</b></p><p>${S.sentences?"Alle Sätze":"Alle Wörter"} geübt ✓</p>${!S.daily&&!S.sentences&&cur()=="v"?`<p>${tally()}</p>`:""}</div>
+    app.innerHTML=`<div class="narrow"><h1>Runde geschafft</h1><div class="card center"><p class="word">${S.right} / ${S.total}</p><p class="mut">beim ersten Versuch richtig</p><p>💰 Kontostand: <b>${euro(balance())}</b></p><p>${S.sentences||S.ifs?"Alle Sätze":"Alle Wörter"} geübt ✓</p>${!S.daily&&!S.sentences&&!S.ifs&&cur()=="v"?`<p>${tally()}</p>`:""}</div>
     ${S.missed.length?`<h2>${S.redo?"Diese waren noch einmal falsch":"Diese kommen an einem anderen Tag wieder"}</h2><div class="card"><table>${S.missed.map(i=>`<tr><td><b>${Q(i).base}</b></td><td>${Q(i).forms.join(" – ")}</td></tr>`).join("")}</table></div>`:""}
-    ${S.redo?`<button class="pri" data-a="redo">Zur Übersicht</button>`:S.sentences?`<button class="pri" data-a="sstart">Noch eine Runde</button><p class="center"><button data-a="saetze">Zur Übersicht</button></p>`:S.daily?`<p class="center">Tagesziel geschafft ✓ Morgen warten 10 neue Wörter.</p><button class="pri" data-a="daily">Zur Übersicht</button>`:`<button class="pri" data-a="${S.quiz===true?"quiz":S.quiz||"start"}">Noch eine Runde</button><p class="center"><button data-a="home">Zur Übersicht</button></p>`}</div>`;
+    ${S.redo?`<button class="pri" data-a="redo">Zur Übersicht</button>`:S.ifs?`<button class="pri" data-a="iquiz">Noch eine Runde</button><p class="center"><button data-a="ifs">Zur Übersicht</button></p>`:S.sentences?`<button class="pri" data-a="sstart">Noch eine Runde</button><p class="center"><button data-a="saetze">Zur Übersicht</button></p>`:S.daily?`<p class="center">Tagesziel geschafft ✓ Morgen warten 10 neue Wörter.</p><button class="pri" data-a="daily">Zur Übersicht</button>`:`<button class="pri" data-a="${S.quiz===true?"quiz":S.quiz||"start"}">Noch eine Runde</button><p class="center"><button data-a="home">Zur Übersicht</button></p>`}</div>`;
   }else if(view=="daily"){
     app.innerHTML=dailyView();
   }else if(view=="log"){
@@ -1027,6 +1071,8 @@ app.addEventListener("click",e=>{
   else if(a=="quiz"){halt();P.area="w";P.set=Date.now();save();start("quiz");scrollTo(0,0)}
   else if(a=="uquiz"){halt();P.area="u";P.set=Date.now();save();start("uquiz");scrollTo(0,0)}
   else if(a=="dstart")startDaily();
+  else if(a=="iquiz")startIf();
+  else if(a=="ipick"){if(!S.result){S.typed[0]=S.iopts[v];S.result=[check(W[S.q[0]],0,S.typed[0])];grade(S.result[0]);render();document.getElementById("go").focus()}}
   else if(a=="copystate")copyState();
   else if(a=="pastestate")pasteState();
   else if(a=="rstart"){startRedo();scrollTo(0,0)}
@@ -1041,7 +1087,7 @@ app.addEventListener("click",e=>{
   else if(a=="tab"){halt();P.area=v;P.set=Date.now();view="home";save();render();scrollTo(0,0)}
   else if(a=="play"){if(H.on){halt();render()}else play()}
   else if(a=="step"){const on=H.on,n=idsOf(cur()).length;halt();H.i=(H.i+Number(v)+n)%n;if(on)play();else render()}
-  else if(a=="home"||a=="list"||a=="hear"||a=="log"||a=="daily"||a=="saetze"||a=="talks"||a=="redo"){halt();if(a=="hear")H.i=0;view=a;render();scrollTo(0,0)}
+  else if(a=="home"||a=="list"||a=="hear"||a=="log"||a=="daily"||a=="saetze"||a=="talks"||a=="redo"||a=="ifs"){halt();if(a=="hear")H.i=0;view=a;render();scrollTo(0,0)}
   else if(a=="skip"){S.result=Q(S.q[0]).forms.map(()=>false);grade(false);render()}
   else if(a=="show"){S.show=true;render()}
   else if(a=="card"){grade(v=="1");next(v=="1")}
