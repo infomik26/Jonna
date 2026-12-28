@@ -67,6 +67,7 @@ td+td,th+th{text-align:right}
 @keyframes step{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
 @keyframes sway{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-3px) rotate(1.5deg)}}
 @media (min-width:700px) and (min-height:500px){.stroll{width:170px}}
+textarea{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
 #bonus{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));max-width:420px;margin:auto;padding:14px 18px;background:#f2b700;color:#1d2230;font-weight:700;text-align:center;border-radius:14px;box-shadow:0 4px 16px #0004;pointer-events:none;z-index:9}
 .version{margin:0 0 8px;font-size:13px;text-align:center}
 .good{color:var(--ok);font-weight:600}.bad{color:var(--no);font-weight:600}
@@ -115,8 +116,9 @@ button.mini{padding:4px 10px;min-height:36px;margin-left:6px}
 <script src="saetze.js"></script>
 <script src="gespraeche.js"></script>
 <script>
+// Gespeicherte Werte (KEY und alle Felder in P) müssen in jeder neuen Version lesbar bleiben: nie umbenennen oder löschen.
 // Bei jeder Änderung an der App hochzählen, Datum und Uhrzeit anpassen
-const VERSION="Version 43 · 28.12.2026, 11:45 Uhr";
+const VERSION="Version 44 · 28.12.2026, 11:55 Uhr";
 const V=`be|was/were|been|sein
 have|had|had|haben
 do|did|done|tun, machen
@@ -482,12 +484,13 @@ function tidyLog(){
 }
 function merge(o){
   if(!o||typeof o!="object")return;
-  for(const k in o.items||{}){const a=o.items[k],b=P.items[k];if(W[k]&&Array.isArray(a)&&(!b||a[2]>b[2]))P.items[k]=a.map(Number)}
+  for(const k in o)if(!(k in P))P[k]=o[k]; // Felder einer neueren Version unverändert mitnehmen
+  for(const k in o.items||{}){const a=o.items[k],b=P.items[k];if(Array.isArray(a)&&(!b||a[2]>b[2]))P.items[k]=a.map(Number)}
   for(const k in o.days||{})P.days[k]=Math.max(P.days[k]||0,Number(o.days[k])||0);
   for(const k in o.log||{}){const a=o.log[k],b=P.log[k]||[0,0];if(Array.isArray(a))P.log[k]=[0,1].map(i=>Math.max(b[i],Number(a[i])||0))}
   for(const k in o.seen||{})P.seen[k]={...o.seen[k],...P.seen[k]};
   // redo: Wort -> [Zeitpunkt, 1 = offen / 0 = schon wiederholt], der neuere Eintrag gilt
-  for(const k in o.redo||{}){const a=o.redo[k],b=P.redo[k];if(W[k]&&Array.isArray(a)&&(!b||a[0]>b[0]))P.redo[k]=[Number(a[0])||0,a[1]?1:0]}
+  for(const k in o.redo||{}){const a=o.redo[k],b=P.redo[k];if(Array.isArray(a)&&(!b||a[0]>b[0]))P.redo[k]=[Number(a[0])||0,a[1]?1:0]}
   for(const k in o.heard||{})P.heard[k]=1;
   for(const k in o.miss||{})P.miss[k]=Math.max(P.miss[k]||0,Number(o.miss[k])||0);
   for(const k in o.learn||{})P.learn[k]=Math.max(P.learn[k]||0,Number(o.learn[k])||0);
@@ -512,7 +515,8 @@ function save(){
 async function flush(){
   if(!cloudOk||saving||!dirty)return;
   saving=true;dirty=false;
-  try{await ref.set(JSON.parse(JSON.stringify(P)));note=""}
+  // Erst den gespeicherten Stand holen und zusammenführen, damit eine ältere offene Seite nichts überschreibt
+  try{const snap=await ref.get();if(snap.exists)merge(snap.data());await ref.set(JSON.parse(JSON.stringify(P)));note=""}
   catch(e){note="Fortschritt wird gerade nur auf diesem Gerät gespeichert.";dirty=true;saving=false;return}
   saving=false;flush();
 }
@@ -801,6 +805,26 @@ function startRedo(){
   view="practice";render();
 }
 const dateText=d=>new Date(d*864e5).toLocaleDateString("de-DE",{timeZone:"UTC",weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"});
+// Stand als Text mitnehmen, z. B. von Claude zu GitHub. Einfügen führt zusammen, es wird nichts gelöscht.
+let moveMsg="";
+const stateCode=()=>"ET1:"+btoa(Array.from(new TextEncoder().encode(JSON.stringify(P)),b=>String.fromCharCode(b)).join(""));
+const readCode=t=>{const m=t.replace(/\s+/g,"").match(/^ET1:([A-Za-z0-9+/=]+)$/);if(!m)throw 0;const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]),c=>c.charCodeAt(0))));if(!o||!o.coins||!o.items)throw 0;return o};
+function transferView(){
+  return `<h2>Stand auf eine andere App übertragen</h2><div class="card"><p>Nimmt alles mit: Kontostand, Tage, gelernte Wörter und Fehler.</p>
+  <button class="pri" data-a="copystate">1. Stand kopieren</button>
+  <label for="code">2. In der anderen App hier einfügen</label><textarea id="code" rows="3" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea>
+  <button class="pri" data-a="pastestate">3. Stand übernehmen</button><p class="fb" id="movemsg" role="status">${moveMsg}</p></div>`;
+}
+async function copyState(){
+  const code=stateCode(),msg=document.getElementById("movemsg");
+  try{await navigator.clipboard.writeText(code);msg.textContent="Kopiert ✓ Öffne jetzt die andere App, dort Verlauf, und füge den Text ein."}
+  catch(e){const t=document.getElementById("code");t.value=code;t.focus();t.select();msg.textContent="Bitte den markierten Text selbst kopieren."}
+}
+function pasteState(){
+  const msg=document.getElementById("movemsg");let o;
+  try{o=readCode(document.getElementById("code").value)}catch(e){msg.textContent="Dieser Text passt nicht. Kopiere den ganzen Stand noch einmal.";return}
+  merge(o);save();moveMsg="Übernommen ✓ Kontostand: "+euro(balance());render();moveMsg="";
+}
 function logView(){
   tidyLog();
   const days=[...new Set([...Object.keys(P.days),...Object.keys(P.log),...Object.keys(P.seen),...Object.keys(P.once),...Object.keys(P.all)])].map(Number).filter(d=>hist(d)||P.days[d]).sort((a,b)=>b-a);
@@ -809,7 +833,7 @@ function logView(){
   return tabs()+`<div class="narrow"><h1>Verlauf</h1><p class="mut">So viel hast du an jedem Tag geübt. Jede Antwort zählt: Wörter, Verben, Sätze, Gespräche und auch jede Wiederholung.</p>
   <div class="card"><b>Heute: ${all(t)} geübt</b><p><span class="good">✓ ${right(t)} richtig</span> &nbsp; <span class="bad">✗ ${wrong(t)} falsch</span></p></div>
   ${days.length?`<div class="card"><table class="log"><tr><th>Tag</th><th>Geübt</th><th>Richtig</th><th>Falsch</th></tr>${days.map(d=>`<tr><td>${d==t?"Heute":dateText(d)}</td><td>${all(d)}</td><td class="good">${hist(d)?right(d):"–"}</td><td class="bad">${hist(d)?wrong(d):"–"}</td></tr>`).join("")}<tr><td><b>Gesamt</b></td><td><b>${sum(all)}</b></td><td class="good">${sum(right)}</td><td class="bad">${sum(wrong)}</td></tr></table></div>
-  ${days.some(d=>!hist(d))?`<p class="mut">– bedeutet: An dem Tag wurden richtige und falsche Antworten noch nicht gezählt.</p>`:""}${days.some(d=>P.once[d]||P.seen[d])?`<p class="mut">Am 27. und 28.12.2026 wurden Wiederholungen zeitweise nicht mitgezählt.</p>`:""}`:`<p class="card mut">Noch nichts gelernt. Starte deine erste Runde!</p>`}</div>`;
+  ${days.some(d=>!hist(d))?`<p class="mut">– bedeutet: An dem Tag wurden richtige und falsche Antworten noch nicht gezählt.</p>`:""}${days.some(d=>P.once[d]||P.seen[d])?`<p class="mut">Am 27. und 28.12.2026 wurden Wiederholungen zeitweise nicht mitgezählt.</p>`:""}`:`<p class="card mut">Noch nichts gelernt. Starte deine erste Runde!</p>`}${transferView()}</div>`;
 }
 const DAILY=10;
 function daily(){
@@ -1003,6 +1027,8 @@ app.addEventListener("click",e=>{
   else if(a=="quiz"){halt();P.area="w";P.set=Date.now();save();start("quiz");scrollTo(0,0)}
   else if(a=="uquiz"){halt();P.area="u";P.set=Date.now();save();start("uquiz");scrollTo(0,0)}
   else if(a=="dstart")startDaily();
+  else if(a=="copystate")copyState();
+  else if(a=="pastestate")pasteState();
   else if(a=="rstart"){startRedo();scrollTo(0,0)}
   else if(a=="sstart")startSentences();
   else if(a=="gstart")startTalk(Number(v));
