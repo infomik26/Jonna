@@ -61,6 +61,13 @@ button.pri:disabled{opacity:.45}
 th{text-align:left;padding:4px;color:var(--mut);font-size:14px;border-bottom:1px solid var(--line)}
 td+td,th+th{text-align:right}
 #t td+td{text-align:left}
+.stroll{position:fixed;left:0;bottom:calc(4px + env(safe-area-inset-bottom));width:120px;pointer-events:none;z-index:6}
+.stroll svg{display:block;width:100%;animation:sway .7s ease-in-out infinite alternate}
+.stroll .leg{animation:step .7s ease-in-out infinite alternate}.stroll .two{animation-direction:alternate-reverse}
+@keyframes step{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
+@keyframes sway{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-3px) rotate(1.5deg)}}
+@media (min-width:700px) and (min-height:500px){.stroll{width:170px}}
+#bonus{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));max-width:420px;margin:auto;padding:14px 18px;background:#f2b700;color:#1d2230;font-weight:700;text-align:center;border-radius:14px;box-shadow:0 4px 16px #0004;pointer-events:none;z-index:9}
 .version{margin:0 0 8px;font-size:13px;text-align:center}
 .good{color:var(--ok);font-weight:600}.bad{color:var(--no);font-weight:600}
 .word.long{font-size:28px;overflow-wrap:anywhere}
@@ -109,7 +116,7 @@ button.mini{padding:4px 10px;min-height:36px;margin-left:6px}
 <script src="gespraeche.js"></script>
 <script>
 // Bei jeder Änderung an der App hochzählen, Datum und Uhrzeit anpassen
-const VERSION="Version 41 · 28.12.2026, 11:20 Uhr";
+const VERSION="Version 43 · 28.12.2026, 11:45 Uhr";
 const V=`be|was/were|been|sein
 have|had|had|haben
 do|did|done|tun, machen
@@ -451,7 +458,7 @@ function tilesFor(en){
 const KEY="irr-trainer-v1",GAP=[1,1,3,7,14,30];
 const app=document.getElementById("app");
 const today=()=>{const n=new Date();return Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5)};
-let P={items:{},days:{},log:{},seen:{},once:{},all:{},redo:{},daily:{},goal:10,deck:"v",mode:"write",set:0,area:"v",topic:"all",dir:"de",sn:10,smode:"tiles",gmode:"write",talks:{},earned:{},coins:{got:0,paid:0,last:0,at:0}};
+let P={items:{},days:{},log:{},seen:{},once:{},all:{},redo:{},learn:{},heard:{},miss:{},daily:{},goal:10,deck:"v",mode:"write",set:0,area:"v",topic:"all",dir:"de",sn:10,smode:"tiles",gmode:"write",talks:{},earned:{},coins:{got:0,paid:0,last:0,at:0}};
 let S=null,view="home",ref=null,cloudOk=false,saving=false,dirty=false,speaker=null,note="";
 
 // Verlauf: jede Antwort zählt, auch Wiederholungen. all = [richtig, falsch] pro Tag.
@@ -464,6 +471,7 @@ function hist(d){
   const c=[P.seen[d]&&tallyOf(P.seen[d]),P.once[d],P.log[d]].filter(Boolean).sort((a,b)=>b[0]+b[1]-a[0]-a[1])[0],n=P.all[d];
   return c||n?[0,1].map(i=>(c?Number(c[i]):0)+(n?n[i]:0)):null;
 }
+const didLearn=d=>!!(P.heard[d]||P.days[d]||(hist(d)||[]).some(n=>n>0));
 function tidyLog(){
   // Am Umstellungstag die schon geübten Wörter aus dem Lernstand nachtragen
   for(const id in P.items){const a=P.items[id];if(a[2]&&dayOf(a[2])==RULEDAY){const d=P.seen[RULEDAY]||(P.seen[RULEDAY]={});if(!(id in d))d[id]=a[0]>0?1:0}}
@@ -480,12 +488,16 @@ function merge(o){
   for(const k in o.seen||{})P.seen[k]={...o.seen[k],...P.seen[k]};
   // redo: Wort -> [Zeitpunkt, 1 = offen / 0 = schon wiederholt], der neuere Eintrag gilt
   for(const k in o.redo||{}){const a=o.redo[k],b=P.redo[k];if(W[k]&&Array.isArray(a)&&(!b||a[0]>b[0]))P.redo[k]=[Number(a[0])||0,a[1]?1:0]}
+  for(const k in o.heard||{})P.heard[k]=1;
+  for(const k in o.miss||{})P.miss[k]=Math.max(P.miss[k]||0,Number(o.miss[k])||0);
+  for(const k in o.learn||{})P.learn[k]=Math.max(P.learn[k]||0,Number(o.learn[k])||0);
   for(const k in o.all||{}){const a=o.all[k],b=P.all[k]||[0,0];if(Array.isArray(a))P.all[k]=[0,1].map(i=>Math.max(b[i],Number(a[i])||0))}
   for(const k in o.once||{}){const a=o.once[k],b=P.once[k]||[0,0];if(Array.isArray(a))P.once[k]=[0,1].map(i=>Math.max(b[i],Number(a[i])||0))}
   tidyLog();
   for(const k in o.daily||{}){const a=o.daily[k],b=P.daily[k];if(!a||!Array.isArray(a.ids))continue;
     const c={ids:a.ids.filter(i=>W[i]),solved:(a.solved||[]).filter(i=>W[i]),done:!!a.done,ts:Number(a.ts)||0};
     if(!b)P.daily[k]=c;else{const win=(b.done||b.ts<=c.ts)&&!(c.done&&!b.done)?b:c;if(win.ids.join()==(win==b?c:b).ids.join())win.solved=[...new Set([...b.solved,...c.solved])];win.done=b.done||c.done;P.daily[k]=win}}
+  for(const k in P.miss)if(didLearn(k))delete P.miss[k]; // anderes Gerät hatte an dem Tag gelernt
   const c=o.coins;if(c){const m=P.coins;m.got=Math.max(m.got,Number(c.got)||0);m.paid=Math.max(m.paid,Number(c.paid)||0);if((Number(c.at)||0)>m.at){m.at=Number(c.at);m.last=Number(c.last)||0}}
   for(const k in o.earned||{})P.earned[k]=Math.max(P.earned[k]||0,Number(o.earned[k])||0);
   for(const k in o.talks||{})P.talks[k]=Math.max(P.talks[k]||0,Number(o.talks[k])||0);
@@ -505,16 +517,16 @@ async function flush(){
   saving=false;flush();
 }
 async function connect(){
-  if(!window.claude?.use)return;
+  if(!window.claude?.use){if(settle())save();render();return}
   claude.use("tts").then(t=>{speaker=t;if(t&&view=="list")render()});
   try{
     const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
-    if(!db||!user)return;
+    if(!db||!user){if(settle())save();render();return}
     ref=db.doc("data/users/"+await user.id()+"/progress");
     const snap=await ref.get();
     if(snap.exists)merge(snap.data());
     else if(snap.metadata?.fromCache)return;
-    cloudOk=true;dirty=Object.keys(P.items).length>0;flush();
+    settle();cloudOk=true;dirty=Object.keys(P.items).length>0;flush();
     if(view=="home"||view=="log"||view=="daily"||view=="saetze"||view=="talks"||view=="redo")render();
   }catch(e){note="Fortschritt wird gerade nur auf diesem Gerät gespeichert.";if(view=="home"||view=="log"||view=="daily"||view=="saetze"||view=="talks"||view=="redo")render()}
 }
@@ -535,6 +547,13 @@ function start(quiz=false){
 
 const PLANE=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" width="190" height="130"><path d="M28 82L14 42Q24 36 36 46L60 80Z" fill="#d63a2f"/><path d="M112 34V62" stroke="#f1c097" stroke-width="0"/><circle cx="104" cy="44" r="22" fill="#f1c097"/><path d="M82 42Q84 16 108 20Q128 24 126 42Q104 30 82 42Z" fill="#6b4423"/><g fill="#cdeeff" stroke="#222" stroke-width="3"><circle cx="105" cy="42" r="7"/><circle cx="121" cy="42" r="7"/></g><path d="M106 55Q115 63 123 54" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/><g class="wave"><path d="M84 72L62 50L58 26" fill="none" stroke="#2f9e5b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="58" cy="22" r="9" fill="#f1c097"/></g><path d="M22 80Q60 62 120 64Q180 62 196 84Q192 108 140 110Q70 112 22 90Z" fill="#e8483b"/><circle cx="164" cy="84" r="9" fill="#fff"/><g class="prop"><ellipse cx="202" cy="84" rx="6" ry="36" fill="#666"/></g><circle cx="199" cy="84" r="8" fill="#333"/></svg>`;
 const SHEEP=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80"><g stroke="#2b2b2b" stroke-width="6" stroke-linecap="round"><path d="M34 56V74M46 58V74M60 58V74M70 56V74"/></g><g fill="#fff" stroke="#c9c9c9" stroke-width="2"><circle cx="14" cy="40" r="7"/><circle cx="30" cy="44" r="16"/><circle cx="40" cy="30" r="16"/><circle cx="58" cy="28" r="16"/><circle cx="70" cy="42" r="16"/><circle cx="50" cy="48" r="17"/></g><circle cx="50" cy="38" r="20" fill="#fff"/><path d="M68 24Q58 22 60 32Q68 34 72 28Z" fill="#2b2b2b"/><ellipse cx="82" cy="34" rx="12" ry="15" fill="#2b2b2b"/><circle cx="78" cy="20" r="8" fill="#fff"/><circle cx="85" cy="30" r="4" fill="#fff"/><circle cx="86" cy="30" r="2" fill="#000"/><path d="M80 41Q86 45 90 40" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+const WALKER=SHEEP.replace(/<g stroke="#2b2b2b".*?<\/g>/,'<g stroke="#2b2b2b" stroke-width="6" stroke-linecap="round"><path class="leg" style="transform-origin:34px 54px" d="M34 54V74"/><path class="leg two" style="transform-origin:44px 56px" d="M44 56V74"/><path class="leg two" style="transform-origin:62px 56px" d="M62 56V74"/><path class="leg" style="transform-origin:71px 54px" d="M71 54V74"/></g>');
+// Ein Schaf spaziert langsam von links nach rechts. Läuft unabhängig von Zug und Flugzeug weiter.
+function stroll(){
+  const e=document.createElement("div");e.className="stroll";e.setAttribute("aria-hidden","true");e.innerHTML=WALKER;
+  document.body.appendChild(e);
+  e.animate([{transform:"translateX(-110%)"},{transform:"translateX(100vw)"}],{duration:14000,easing:"linear",fill:"both"}).onfinish=()=>e.remove();
+}
 const BLEATER=SHEEP.replace(/<path d="M80 41.*?\/>/,'<ellipse class="jaw" cx="85" cy="43" rx="6" ry="6" fill="#e8607a" stroke="#fff" stroke-width="1.5"/>');
 const wheel=(x,y,rad)=>`<g class="wheel"><circle cx="${x}" cy="${y}" r="${rad}" fill="#333" stroke="#999" stroke-width="4"/><path d="M${x-rad+4} ${y}H${x+rad-4}M${x} ${y-rad+4}V${y+rad-4}" stroke="#ccc" stroke-width="3"/></g>`;
 const rider=(x,skin,hair,top,side)=>`<path d="M${x-15} 100V82Q${x} 66 ${x+15} 82V100Z" fill="${top}"/><g class="arm" style="transform-origin:${x+side*13}px 84px"><path d="M${x+side*13} 84L${x+side*25} 56" stroke="${top}" stroke-width="8" stroke-linecap="round"/><circle cx="${x+side*26}" cy="51" r="6" fill="${skin}"/></g><circle cx="${x}" cy="58" r="14" fill="${skin}"/><path d="M${x-15} 58Q${x-15} 41 ${x} 41Q${x+15} 41 ${x+15} 58Q${x} 46 ${x-15} 58Z" fill="${hair}"/><g fill="#222"><circle cx="${x-5}" cy="59" r="2"/><circle cx="${x+5}" cy="59" r="2"/></g><path d="M${x-5} 64Q${x} 69 ${x+5} 64" stroke="#222" stroke-width="2" fill="none" stroke-linecap="round"/>`;
@@ -585,6 +604,7 @@ function bleat(){
 }
 // Zufall: Zug oder Flugzeug. Gibt zurück, wie lange die Vorlesestimme warten soll (ms), damit die Pfeife sie nicht übertönt.
 function celebrate(kind=Math.random()<.5?"train":"plane"){
+  stroll();
   document.getElementById("show")?.remove();
   const e=document.createElement("div"),isTrain=kind=="train";e.id="show";e.setAttribute("aria-hidden","true");
   e.innerHTML=(isTrain?`<div class="ride"><b>${cheer()}</b>${TRAIN}</div>`:`<div class="fly"><b>Hallo Jonna</b><i></i>${PLANE}</div>`)+`<div class="meadow"></div>`+[8,40,72].map((x,i)=>`<div class="sheep" style="left:${x}%;animation-delay:-${i*.2}s">${SHEEP}</div>`).join("");
@@ -595,7 +615,49 @@ function celebrate(kind=Math.random()<.5?"train":"plane"){
 }
 const tally=()=>`<span role="status" aria-label="${S.r||0} richtig, ${S.w||0} falsch">😊 ${S.r||0} &nbsp; 😢 ${S.w||0}</span>`;
 const againNote=id=>S.again?.[id]?`<p class="center mut">🔁 Wiederholung</p>`:"";
-const balance=()=>Math.max(0,P.coins.got-P.coins.paid);
+// Lernzeit-Bonus: je 35 Minuten Lernen 10 Cent, zusätzlich zum Tageslimit. learn = Millisekunden je Gerät, wird addiert.
+const BONUS_MS=35*6e4,BONUS_CT=10,IDLE_MS=6e4;
+let device="";try{device=localStorage.getItem(KEY+"-geraet")||"";if(!device){device="g"+Math.random().toString(36).slice(2,10);localStorage.setItem(KEY+"-geraet",device)}}catch(e){device=device||"g"+Math.random().toString(36).slice(2,10)}
+const learnMs=()=>Object.values(P.learn).reduce((a,b)=>a+b,0);
+const bonuses=()=>Math.floor(learnMs()/BONUS_MS);
+// Abzug: jeder volle Tag ohne Lernen ab MISS_FROM kostet 10 Cent, das Konto fällt aber nie unter 0. miss = {Tag: Cent}
+const MISS_FROM=Date.UTC(2026,11,28)/864e5,MISS_CT=10;
+const lost=()=>Object.values(P.miss).reduce((a,b)=>a+b,0);
+let settled=0;
+function settle(){
+  settled=today();let changed=false;
+  if(!Object.keys(P.days).length&&!Object.keys(P.all).length)return false; // noch nie gelernt
+  for(let d=MISS_FROM;d<settled;d++)if(!(d in P.miss)&&!didLearn(d)){P.miss[d]=Math.min(MISS_CT,balance());changed=true}
+  return changed;
+}
+// Seite über Mitternacht offen: erst neuen Stand holen, dann abrechnen
+async function newDay(){
+  if(settled==today()||!settled)return;
+  try{if(cloudOk){const snap=await ref.get();if(snap.exists)merge(snap.data())}}catch(e){return}
+  if(settle())save();
+  if(["home","log","daily","saetze","talks","redo"].includes(view))render();
+}
+const earnedAll=()=>P.coins.got+bonuses()*BONUS_CT;
+let lastTouch=0,lastTick=Date.now(),lastSave=Date.now();
+for(const e of ["pointerdown","keydown","input"])addEventListener(e,()=>lastTouch=Date.now(),true);
+function tick(){
+  const now=Date.now(),gap=Math.min(now-lastTick,1e4);lastTick=now;
+  // Zeit zählt nur beim Üben (Pause nach 1 Minute ohne Eingabe) und beim laufenden Vorlesen
+  const active=!document.hidden&&((view=="practice"||view=="chat")&&now-lastTouch<IDLE_MS||view=="hear"&&H.on);
+  if(!active||gap<=0)return;
+  if(view=="hear")P.heard[today()]=1;
+  const before=bonuses();P.learn[device]=(P.learn[device]||0)+gap;
+  if(bonuses()>before){bonusToast();lastSave=now;save()}
+  else if(now-lastSave>3e4){lastSave=now;save()}
+}
+setInterval(tick,5000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(P.learn[device])save()}else{lastTick=Date.now();newDay()}});
+function bonusToast(){
+  document.getElementById("bonus")?.remove();
+  const e=document.createElement("div");e.id="bonus";e.setAttribute("role","status");e.textContent="⏱️ 35 Minuten gelernt: 10 Cent extra!";
+  document.body.appendChild(e);setTimeout(()=>e.remove(),6000);
+}
+const balance=()=>Math.max(0,earnedAll()-lost()-P.coins.paid);
 const euro=ct=>(ct/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
 let confirmPay=false;
 // Tageslimit: höchstens 50 Cent pro Tag. Am 27.12.2026 (Start des Limits) zählt das schon Verdiente mit.
@@ -603,18 +665,24 @@ const LIMIT=50,FIRSTDAY=Date.UTC(2026,11,27)/864e5;
 const earnedToday=()=>P.earned[today()]??(today()==FIRSTDAY?P.coins.got:0);
 function earn(n){const had=earnedToday(),add=Math.max(0,Math.min(n,LIMIT-had));P.earned[today()]=had+add;P.coins.got+=add;return add}
 const money=()=>`💰 ${euro(balance())}${earnedToday()>=LIMIT?" · Tageslimit ✓":""}`;
+function lastMiss(){
+  const d=Object.keys(P.miss).map(Number).filter(k=>P.miss[k]).sort((a,b)=>b-a)[0];
+  return d?` <span class="bad">Zuletzt: ${dateText(d)}, −${P.miss[d]} Cent</span>`:"";
+}
 function bankView(){
   const b=balance(),c=P.coins;
   return `<div class="card bank"><div class="top"><div><span class="mut">Kontostand</span><br><b class="money">${euro(b)}</b><br><span class="mut">${b} ${b==1?"Punkt":"Punkte"}</span></div>
   <button data-a="pay" ${b?"":"disabled"}>${confirmPay?`Wirklich ${euro(b)} auszahlen?`:"Auszahlen"}</button></div>
   <p class="mut">${earnedToday()>=LIMIT?`Tageslimit von ${euro(LIMIT)} erreicht. Morgen kannst du wieder verdienen.`:`Heute verdient: ${euro(earnedToday())} von ${euro(LIMIT)}`}</p>
   <p class="mut">Richtige Antwort: 1 Cent · Richtiger Satz: 2 Cent</p>
+  <p class="mut">⏱️ Je 35 Minuten Lernen: 10 Cent extra. Noch ${Math.ceil((BONUS_MS-learnMs()%BONUS_MS)/6e4)} Min. bis zum nächsten Bonus.</p>
+  <p class="mut">📅 Ein Tag ohne Lernen: 10 Cent Abzug.${lastMiss()}</p>
   ${c.at?`<p class="mut">Zuletzt ausgezahlt: ${euro(c.last)} am ${new Date(c.at).toLocaleDateString("de-DE")}</p>`:""}</div>`;
 }
 function pay(){
   const b=balance();if(!b)return;
   if(!confirmPay){confirmPay=true;return render()}
-  confirmPay=false;P.coins.last=b;P.coins.at=Date.now();P.coins.paid=P.coins.got;save();render();
+  confirmPay=false;P.coins.last=b;P.coins.at=Date.now();P.coins.paid=earnedAll()-lost();save();render();
 }
 function grade(ok){
   if(ok)earn(W[S.q[0]].d=="s"?2:1);
