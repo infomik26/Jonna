@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Unregelmäßig – Englisch-Trainer</title>
-<meta name="claude:search" content="Ein Vokabeltrainer für unregelmäßige englische Verben, Plurale und Steigerungen mit deutscher Oberfläche. Man tippt die Formen oder übt mit Karteikarten, und Wörter kommen in wachsenden Abständen wieder. Mit Tagesziel, Lernserie und Nachschlageliste.">
+<meta name="claude:search" content="Ein Vokabeltrainer für unregelmäßige englische Verben und Plurale mit deutscher Oberfläche. Man tippt die Formen oder übt mit Karteikarten, und Wörter kommen in wachsenden Abständen wieder. Mit Tagesziel, Lernserie und Nachschlageliste.">
 <style>
 :root{--bg:#f4f2ec;--card:#fff;--ink:#1d2230;--mut:#666c7c;--line:#dedad0;--acc:#3346c8;--on:#fff;--ok:#1e7f4f;--no:#b83a2e}
 @media (prefers-color-scheme:dark){:root{--bg:#12141b;--card:#1c1f29;--ink:#eceef5;--mut:#a0a6b8;--line:#2f3342;--acc:#93a2ff;--on:#10132a;--ok:#62d39a;--no:#ff8a7c}}
@@ -99,6 +99,16 @@ button.mini{padding:4px 10px;min-height:36px;margin-left:6px}
 #show .fly{position:absolute;left:0;top:calc(9% + env(safe-area-inset-top));display:flex;align-items:center;white-space:nowrap}
 #show .fly svg{flex:none}#show .fly i{width:26px;height:3px;background:var(--mut)}
 #show .fly b{padding:10px 18px;background:#fff;color:#c2261b;border:3px solid #c2261b;border-radius:8px;font-size:26px}
+#show .elk{position:absolute;left:0;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1;display:flex;flex-direction:column;align-items:center;white-space:nowrap}
+#show .elk b{padding:8px 16px;background:#fff;color:#c2261b;border:3px solid #c2261b;border-radius:8px;font-size:22px}
+#show .elk svg{display:block;width:230px;animation:bob .35s ease-in-out infinite alternate}
+#show .elk .leg{transform-box:fill-box;transform-origin:50% 0;animation:step .7s ease-in-out infinite alternate}
+#show .elk .leg.b{animation-direction:alternate-reverse}
+#show .elk .tail{transform-origin:54px 112px;animation:wag .25s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+@keyframes step{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes wag{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+@media (min-width:700px) and (min-height:500px){#show .elk svg{width:360px}#show .elk b{font-size:34px}}
 #show .arm{animation:wave .4s ease-in-out infinite alternate}
 #show .wave{transform-origin:84px 72px;animation:wave .5s ease-in-out infinite alternate}
 #show .prop{transform-origin:202px 84px;animation:prop .12s linear infinite alternate}
@@ -121,7 +131,7 @@ button.mini{padding:4px 10px;min-height:36px;margin-left:6px}
 <script>
 // Gespeicherte Werte (KEY und alle Felder in P) müssen in jeder neuen Version lesbar bleiben: nie umbenennen oder löschen.
 // Bei jeder Änderung an der App hochzählen, Datum und Uhrzeit anpassen
-const VERSION="Version 47 · 28.12.2026, 13:00 Uhr";
+const VERSION="Version 54 · 29.12.2026, 10:15 Uhr";
 const V=`be|was/were|been|sein
 have|had|had|haben
 do|did|done|tun, machen
@@ -394,22 +404,7 @@ index|indices/indexes|Verzeichnis
 matrix|matrices/matrixes|Matrix
 larva|larvae|Larve
 formula|formulae/formulas|Formel`;
-const A=`good|better|best|gut
-bad|worse|worst|schlecht
-much|more|most|viel (nicht zählbar)
-many|more|most|viele (zählbar)
-little|less|least|wenig
-far|farther/further|farthest/furthest|weit
-old|older/elder|oldest/eldest|alt
-late|later/latter|latest/last|spät
-well|better|best|gut (Adverb), gesund
-badly|worse|worst|schlecht (Adverb)
-ill|worse|worst|krank
-near|nearer|nearest/next|nah
-in|inner|innermost/inmost|innen
-out|outer|outermost/utmost|außen
-up|upper|uppermost/upmost|oben`;
-const DECKS={v:{name:"Verben",labels:["Simple Past","Past Participle"],raw:V},n:{name:"Plurale",labels:["Plural"],raw:N},a:{name:"Steigerung",labels:["Komparativ","Superlativ"],raw:A}};
+const DECKS={v:{name:"Verben",labels:["Simple Past","Past Participle"],raw:V},n:{name:"Plurale",labels:["Plural"],raw:N}};
 const W={};
 for(const d in DECKS)DECKS[d].ids=DECKS[d].raw.split("\n").map(l=>{const p=l.split("|"),id=d+":"+p[0];W[id]={id,d,base:p[0],forms:p.slice(1,-1),de:p[p.length-1]};return id});
 
@@ -453,7 +448,7 @@ DECKS.s={name:"Sätze",labels:["Auf Englisch"],ids:[]};
 for(const [en,de] of (typeof SAETZE=="undefined"?[]:SAETZE)){const id="s:"+en;W[id]={id,d:"s",en,de,base:de,forms:[en]};DECKS.s.ids.push(id)}
 // if-Sätze: Lückensätze nach Typ
 const IFS={},IFT=typeof IF_TYPEN=="undefined"?{}:IF_TYPEN,IFORDER=["0","1","2","3","M"].filter(k=>IFT[k]);
-for(const l of (typeof IFSAETZE=="undefined"?[]:IFSAETZE.split("\n"))){
+for(const l of [...(typeof IFSAETZE=="undefined"?[]:IFSAETZE.split("\n")),...(typeof ADVERBIEN=="undefined"?[]:ADVERBIEN.split("\n"))]){
   const [t,satz,verb,ok,falsch,de]=l.split("|"),id="i:"+satz,good=ok.split("/");
   const full=satz.replace("___",good[0]);
   W[id]={id,d:"i",typ:t,satz,verb,good,bad:falsch.split("/"),de,en:full,base:satz.replace("___","…"),forms:[good[0]]};(IFS[t]=IFS[t]||[]).push(id);
@@ -471,7 +466,7 @@ function tilesFor(en){
 const KEY="irr-trainer-v1",GAP=[1,1,3,7,14,30];
 const app=document.getElementById("app");
 const today=()=>{const n=new Date();return Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5)};
-let P={items:{},days:{},log:{},seen:{},once:{},all:{},redo:{},learn:{},heard:{},miss:{},daily:{},goal:10,deck:"v",mode:"write",set:0,area:"v",topic:"all",dir:"de",sn:10,smode:"tiles",gmode:"write",itype:"all",imode:"write",talks:{},earned:{},coins:{got:0,paid:0,last:0,at:0}};
+let P={items:{},days:{},log:{},seen:{},once:{},all:{},redo:{},learn:{},dayLearn:{},heard:{},miss:{},daily:{},goal:10,deck:"v",mode:"write",set:0,area:"v",topic:"all",dir:"de",sn:10,smode:"tiles",gmode:"write",itype:"all",imode:"write",talks:{},earned:{},coins:{got:0,paid:0,last:0,at:0}};
 let S=null,view="home",ref=null,cloudOk=false,saving=false,dirty=false,speaker=null,note="";
 
 // Verlauf: jede Antwort zählt, auch Wiederholungen. all = [richtig, falsch] pro Tag.
@@ -504,6 +499,7 @@ function merge(o){
   for(const k in o.redo||{}){const a=o.redo[k],b=P.redo[k];if(Array.isArray(a)&&(!b||a[0]>b[0]))P.redo[k]=[Number(a[0])||0,a[1]?1:0]}
   for(const k in o.heard||{})P.heard[k]=1;
   for(const k in o.miss||{})P.miss[k]=Math.max(P.miss[k]||0,Number(o.miss[k])||0);
+  for(const d in o.dayLearn||{}){const a=o.dayLearn[d],b=P.dayLearn[d]||(P.dayLearn[d]={});for(const k in a)b[k]=Math.max(b[k]||0,Number(a[k])||0)}
   for(const k in o.learn||{})P.learn[k]=Math.max(P.learn[k]||0,Number(o.learn[k])||0);
   for(const k in o.all||{}){const a=o.all[k],b=P.all[k]||[0,0];if(Array.isArray(a))P.all[k]=[0,1].map(i=>Math.max(b[i],Number(a[i])||0))}
   for(const k in o.once||{}){const a=o.once[k],b=P.once[k]||[0,0];if(Array.isArray(a))P.once[k]=[0,1].map(i=>Math.max(b[i],Number(a[i])||0))}
@@ -582,6 +578,7 @@ const PEOPLE=[["#f1c097","#6b4423","#3346c8"],["#8d5a3b","#1d1d1d","#f2b700"],["
 const wagon=(x,color,k)=>`${rider(x+48,...PEOPLE[k],-1)}${rider(x+118,...PEOPLE[k+1],1)}<rect x="${x}" y="94" width="166" height="44" rx="8" fill="${color}"/><path d="M${x+8} 108H${x+158}" stroke="#fff" stroke-width="4" opacity=".7"/><path d="M${x+166} 130h18" stroke="#444" stroke-width="6"/>${wheel(x+36,144,15)}${wheel(x+130,144,15)}`;
 const TRAIN=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 162">${wagon(4,"#2f9e5b",0)}${wagon(188,"#3346c8",2)}${wagon(372,"#e07b1a",4)}<path d="M562 56H634V134H562Z" fill="#c2261b"/><path d="M552 46H644V58H552Z" fill="#7d150e"/><path d="M576 66H620V92H576Z" fill="#cdeeff"/><path d="M634 80H744Q758 80 758 96V134H634Z" fill="#d63a2f"/><g fill="#f2b700"><path d="M664 80H672V134H664ZM704 80H712V134H704Z"/><path d="M676 80Q676 62 690 62Q704 62 704 80Z"/></g><path d="M722 80V50H716V40H746V50H740V80Z" fill="#333"/><circle cx="760" cy="104" r="8" fill="#ffe680"/><path d="M752 134H790L764 116Z" fill="#555"/><g fill="#d9dde4"><circle class="puff" cx="731" cy="28" r="13"/><circle class="puff" cx="731" cy="28" r="13" style="animation-delay:-.4s"/><circle class="puff" cx="731" cy="28" r="13" style="animation-delay:-.75s"/></g>${wheel(592,138,20)}${wheel(660,140,18)}${wheel(720,140,18)}</svg>`;
 // Sprüche auf dem Banner über den Anhängern
+const ELK=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 204"><g class="leg"><path d="M68 134V190" stroke="#6b4526" stroke-width="13" stroke-linecap="round"/><path d="M61 196H78" stroke="#3a2616" stroke-width="10" stroke-linecap="round"/></g><g class="leg b"><path d="M90 134V190" stroke="#7d5230" stroke-width="13" stroke-linecap="round"/><path d="M83 196H100" stroke="#3a2616" stroke-width="10" stroke-linecap="round"/></g><g class="leg"><path d="M136 134V190" stroke="#6b4526" stroke-width="13" stroke-linecap="round"/><path d="M129 196H146" stroke="#3a2616" stroke-width="10" stroke-linecap="round"/></g><g class="leg b"><path d="M160 134V190" stroke="#7d5230" stroke-width="13" stroke-linecap="round"/><path d="M153 196H170" stroke="#3a2616" stroke-width="10" stroke-linecap="round"/></g><path class="tail" d="M50 104Q14 90 14 128Q34 134 58 118Z" fill="#2f9e3f"/><ellipse cx="108" cy="122" rx="66" ry="36" fill="#8a5a33"/><path d="M138 100Q162 66 186 68L206 98Q188 134 160 146Z" fill="#8a5a33"/><g fill="#d9b77a" stroke="#a9854a" stroke-width="2" stroke-linejoin="round"><path d="M180 62Q146 58 134 24L148 36L148 12L161 33L170 12L174 36Q186 44 190 58Z"/><path d="M212 58Q242 52 254 22L241 34L241 10L228 32L220 12L215 36Q206 44 204 56Z"/></g><ellipse cx="176" cy="70" rx="7" ry="15" fill="#7d5230" transform="rotate(-50 176 70)"/><ellipse cx="198" cy="84" rx="28" ry="24" fill="#8a5a33"/><ellipse cx="226" cy="98" rx="25" ry="18" fill="#b0805a"/><circle cx="240" cy="94" r="3.5" fill="#3a2616"/><path d="M218 108Q230 114 242 106" stroke="#3a2616" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="207" cy="80" r="6" fill="#fff"/><circle cx="208.5" cy="80" r="3.5" fill="#222"/><path d="M176 68Q176 40 198 38Q220 40 220 68Q198 58 176 68Z" fill="#d42a20"/><path d="M176 68Q198 56 220 68" stroke="#9c1a12" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="198" cy="35" r="8" fill="#d42a20" stroke="#9c1a12" stroke-width="2"/></svg>`;
 const CHEERS=["Tschuu tschuu, Jonna, das war richtig!","Der Schaffner verbeugt sich vor dir, Jonna","Nächster Halt: Superhirn Jonna","Fahrkarte nach Oxford gefällig, Jonna?","Meine Lok dampft vor Begeisterung, Jonna","Richtig, Jonna! Ich hupe für dich: MÖÖÖP","Im Speisewagen feiern sie dich, Jonna","Jonna, sogar die Deutsche Bahn wäre beeindruckt","Jonna, du bist schneller als mein ICE","Gleis 1: Einfahrt Jonna, das Genie","Meine Waggons machen La-Ola für Jonna","Well done, Jonna, sagt die Dampfwolke"];
 let cheers=[];
 const cheer=()=>{if(!cheers.length)cheers=[...CHEERS].sort(()=>Math.random()-.5);return cheers.pop()};
@@ -623,12 +620,13 @@ function bleat(){
   e.animate([{transform:"translateY(260px)"},{transform:"none",offset:.1},{transform:"none",offset:.9},{transform:"translateY(260px)"}],{duration:3400,fill:"both"}).onfinish=()=>e.remove();
   return 2400;
 }
-// Zufall: Zug oder Flugzeug. Gibt zurück, wie lange die Vorlesestimme warten soll (ms), damit die Pfeife sie nicht übertönt.
-function celebrate(kind=Math.random()<.5?"train":"plane"){
+// Bei jeder richtigen Antwort das Flugzeug mit winkendem Piloten, jedes dritte Mal stattdessen der Elch. Gibt zurück, wie lange die Vorlesestimme warten soll (ms), damit die Pfeife sie nicht übertönt.
+let cheered=0;
+function celebrate(kind=++cheered%3?"plane":"elk"){
   stroll();
   document.getElementById("show")?.remove();
   const e=document.createElement("div"),isTrain=kind=="train";e.id="show";e.setAttribute("aria-hidden","true");
-  e.innerHTML=(isTrain?`<div class="ride"><b>${cheer()}</b>${TRAIN}</div>`:`<div class="fly"><b>Hallo Jonna</b><i></i>${PLANE}</div>`)+`<div class="meadow"></div>`+[8,40,72].map((x,i)=>`<div class="sheep" style="left:${x}%;animation-delay:-${i*.2}s">${SHEEP}</div>`).join("");
+  e.innerHTML=(isTrain?`<div class="ride"><b>${cheer()}</b>${TRAIN}</div>`:kind=="elk"?`<div class="elk"><b>Super, Tomke!</b>${ELK}</div>`:`<div class="fly"><b>Super, Tomke!</b><i></i>${PLANE}</div>`)+`<div class="meadow"></div>`+[8,40,72].map((x,i)=>`<div class="sheep" style="left:${x}%;animation-delay:-${i*.2}s">${SHEEP}</div>`).join("");
   document.body.appendChild(e);
   if(isTrain)playSound(trainSound);
   e.firstElementChild.animate([{transform:"translateX(-100%)"},{transform:"translateX(100vw)"}],{duration:5200,easing:"linear",fill:"both"}).onfinish=()=>e.remove();
@@ -636,11 +634,18 @@ function celebrate(kind=Math.random()<.5?"train":"plane"){
 }
 const tally=()=>`<span role="status" aria-label="${S.r||0} richtig, ${S.w||0} falsch">😊 ${S.r||0} &nbsp; 😢 ${S.w||0}</span>`;
 const againNote=id=>S.again?.[id]?`<p class="center mut">🔁 Wiederholung</p>`:"";
-// Lernzeit-Bonus: je 35 Minuten Lernen 10 Cent, zusätzlich zum Tageslimit. learn = Millisekunden je Gerät, wird addiert.
-const BONUS_MS=35*6e4,BONUS_CT=10,IDLE_MS=6e4;
+// Lernzeit-Bonus: ab 30 Minuten Lernen an einem Tag einmal 10 Cent, zusätzlich zum Tageslimit.
+// dayLearn = {Tag:{Gerät:Millisekunden}}. learn ist die Zeit nach der alten Regel (je 35 Minuten, bis 28.12.2026);
+// sie wird nicht mehr erhöht, schon verdiente Boni bleiben erhalten und ihre Zeit zählt für den 28.12. mit.
+const BONUS_MS=30*6e4,BONUS_CT=10,IDLE_MS=6e4,SWITCHDAY=Date.UTC(2026,11,28)/864e5;
 let device="";try{device=localStorage.getItem(KEY+"-geraet")||"";if(!device){device="g"+Math.random().toString(36).slice(2,10);localStorage.setItem(KEY+"-geraet",device)}}catch(e){device=device||"g"+Math.random().toString(36).slice(2,10)}
-const learnMs=()=>Object.values(P.learn).reduce((a,b)=>a+b,0);
-const bonuses=()=>Math.floor(learnMs()/BONUS_MS);
+const sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
+const learnedOn=d=>sum(P.dayLearn[d])+(d==SWITCHDAY?sum(P.learn):0);
+function bonuses(){
+  const old=Math.floor(sum(P.learn)/(35*6e4));
+  return [...new Set([...Object.keys(P.dayLearn).map(Number),SWITCHDAY])].reduce((n,d)=>n+Math.max(d==SWITCHDAY?old:0,learnedOn(d)>=BONUS_MS?1:0),0);
+}
+const gotBonus=()=>learnedOn(today())>=BONUS_MS||today()==SWITCHDAY&&sum(P.learn)>=35*6e4;
 // Abzug: jeder volle Tag ohne Lernen ab MISS_FROM kostet 10 Cent, das Konto fällt aber nie unter 0. miss = {Tag: Cent}
 const MISS_FROM=Date.UTC(2026,11,28)/864e5,MISS_CT=10;
 const lost=()=>Object.values(P.miss).reduce((a,b)=>a+b,0);
@@ -667,15 +672,15 @@ function tick(){
   const active=!document.hidden&&((view=="practice"||view=="chat")&&now-lastTouch<IDLE_MS||view=="hear"&&H.on);
   if(!active||gap<=0)return;
   if(view=="hear")P.heard[today()]=1;
-  const before=bonuses();P.learn[device]=(P.learn[device]||0)+gap;
+  const before=bonuses(),mine=P.dayLearn[today()]||(P.dayLearn[today()]={});mine[device]=(mine[device]||0)+gap;
   if(bonuses()>before){bonusToast();lastSave=now;save()}
   else if(now-lastSave>3e4){lastSave=now;save()}
 }
 setInterval(tick,5000);
-document.addEventListener("visibilitychange",()=>{if(document.hidden){if(P.learn[device])save()}else{lastTick=Date.now();newDay()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(P.dayLearn[today()]?.[device])save()}else{lastTick=Date.now();newDay()}});
 function bonusToast(){
   document.getElementById("bonus")?.remove();
-  const e=document.createElement("div");e.id="bonus";e.setAttribute("role","status");e.textContent="⏱️ 35 Minuten gelernt: 10 Cent extra!";
+  const e=document.createElement("div");e.id="bonus";e.setAttribute("role","status");e.textContent="⏱️ 30 Minuten gelernt: 10 Cent extra!";
   document.body.appendChild(e);setTimeout(()=>e.remove(),6000);
 }
 const balance=()=>Math.max(0,earnedAll()-lost()-P.coins.paid);
@@ -685,6 +690,8 @@ let confirmPay=false;
 const LIMIT=50,FIRSTDAY=Date.UTC(2026,11,27)/864e5;
 const earnedToday=()=>P.earned[today()]??(today()==FIRSTDAY?P.coins.got:0);
 function earn(n){const had=earnedToday(),add=Math.max(0,Math.min(n,LIMIT-had));P.earned[today()]=had+add;P.coins.got+=add;return add}
+// Absolute Obergrenze pro Tag: 50 Cent für Antworten + einmal 10 Cent Lernzeit-Bonus = 60 Cent.
+const dayTotal=()=>earnedToday()+(gotBonus()?BONUS_CT:0);
 const money=()=>`💰 ${euro(balance())}${earnedToday()>=LIMIT?" · Tageslimit ✓":""}`;
 function lastMiss(){
   const d=Object.keys(P.miss).map(Number).filter(k=>P.miss[k]).sort((a,b)=>b-a)[0];
@@ -694,9 +701,9 @@ function bankView(){
   const b=balance(),c=P.coins;
   return `<div class="card bank"><div class="top"><div><span class="mut">Kontostand</span><br><b class="money">${euro(b)}</b><br><span class="mut">${b} ${b==1?"Punkt":"Punkte"}</span></div>
   <button data-a="pay" ${b?"":"disabled"}>${confirmPay?`Wirklich ${euro(b)} auszahlen?`:"Auszahlen"}</button></div>
-  <p class="mut">${earnedToday()>=LIMIT?`Tageslimit von ${euro(LIMIT)} erreicht. Morgen kannst du wieder verdienen.`:`Heute verdient: ${euro(earnedToday())} von ${euro(LIMIT)}`}</p>
+  <p class="mut">${dayTotal()>=LIMIT+BONUS_CT?`Tagesmaximum von ${euro(LIMIT+BONUS_CT)} erreicht. Morgen kannst du wieder verdienen.`:`Heute verdient: ${euro(dayTotal())} von höchstens ${euro(LIMIT+BONUS_CT)}${earnedToday()>=LIMIT?` · Antworten: ${euro(LIMIT)} erreicht`:""}`}</p>
   <p class="mut">Richtige Antwort: 1 Cent · Richtiger Satz: 2 Cent</p>
-  <p class="mut">⏱️ Je 35 Minuten Lernen: 10 Cent extra. Noch ${Math.ceil((BONUS_MS-learnMs()%BONUS_MS)/6e4)} Min. bis zum nächsten Bonus.</p>
+  <p class="mut">⏱️ Ab 30 Minuten Lernen am Tag: einmal 10 Cent extra. ${gotBonus()?"Heute schon bekommen ✓":`Heute noch ${Math.ceil((BONUS_MS-learnedOn(today()))/6e4)} Min.`}</p>
   <p class="mut">📅 Ein Tag ohne Lernen: 10 Cent Abzug.${lastMiss()}</p>
   ${c.at?`<p class="mut">Zuletzt ausgezahlt: ${euro(c.last)} am ${new Date(c.at).toLocaleDateString("de-DE")}</p>`:""}</div>`;
 }
@@ -785,7 +792,7 @@ const NACH=w=>`<p class="forms">🗣️ Sprich mir nach:<br>${w.base} – ${w.fo
 const sayBtn=()=>canTalk()?`<p class="center"><button type="button" data-a="say" data-id="${S.q[0]}">🔊 Anhören</button></p>`:"";
 const chips=(key,opts)=>`<div class="row">${opts.map(([v,l])=>`<button data-a="pick" data-k="${key}" data-v="${v}" aria-pressed="${P[key]==v}">${l}</button>`).join("")}</div>`;
 
-const tabs=()=>{const on=a=>view=="home"&&(P.area||"v")==a;return `<p class="mut version">${VERSION}</p><nav class="row tabs"><button data-a="tab" data-v="v" aria-pressed="${on("v")}">Üben</button><button data-a="quiz" aria-pressed="${on("w")}">Vokabeln</button><button data-a="saetze" aria-pressed="${view=="saetze"}">Sätze</button><button class="talkbtn" data-a="talks" aria-pressed="${view=="talks"}">★ Gespräch</button><button data-a="daily" aria-pressed="${view=="daily"}">Täglich${P.daily[today()]?.done?" ✓":" •"}</button><button data-a="log" aria-pressed="${view=="log"}">Verlauf</button><button data-a="ifs" aria-pressed="${view=="ifs"}">if-Sätze</button><button data-a="uquiz" aria-pressed="${on("u")}">Unregelmäßige Verben (Top 100)</button><button data-a="redo" aria-pressed="${view=="redo"}">Wiederholen (${openErrors().length})</button></nav>${bankView()}`};
+const tabs=()=>{const on=a=>view=="home"&&(P.area||"v")==a;return `<p class="mut version">${VERSION}</p><nav class="row tabs"><button data-a="tab" data-v="v" aria-pressed="${on("v")}">Üben</button><button data-a="quiz" aria-pressed="${on("w")}">Vokabeln</button><button data-a="saetze" aria-pressed="${view=="saetze"}">Sätze</button><button class="talkbtn" data-a="talks" aria-pressed="${view=="talks"}">★ Gespräch</button><button data-a="daily" aria-pressed="${view=="daily"}">Täglich${P.daily[today()]?.done?" ✓":" •"}</button><button data-a="log" aria-pressed="${view=="log"}">Verlauf</button><button data-a="ifs" aria-pressed="${view=="ifs"}">if-Sätze</button><button data-a="uquiz" aria-pressed="${on("u")}">Unregelmäßige Verben (Top 100)</button><button data-a="redo" aria-pressed="${view=="redo"}">Wiederholen (${openErrors().length})</button><button data-a="mix">🔀 Durcheinander</button></nav>${bankView()}`};
 function vocabHome(){
   const n=P.days[today()]||0,ids=idsOf("w"),s=streak();
   return tabs()+`<div class="home"><div><h1>Vokabeln</h1><p class="mut">Grundwortschatz A1 und A2.</p>
@@ -826,24 +833,36 @@ function startIf(){
   S={q,total:q.length,done:0,first:{},right:0,missed:[],result:null,show:false,typed:[],quiz:"iquiz",ifs:true};
   view="practice";render();scrollTo(0,0);
 }
+// Durcheinander: aus jeder Übungsart etwas. Vokabeln, if-Sätze und Adverbien sind immer dabei.
+const MIX=15;
+function startMix(){
+  const t=today(),mix=a=>[...a].sort(()=>Math.random()-.5),kinds={w:[],i:[],adv:[],u:[],v:[],n:[],s:[],g:[]};
+  for(const id in W){const w=W[id],k=w.typ=="Adv"?"adv":w.d;if(kinds[k])kinds[k].push(id)}
+  const lists=["w","i","adv",...mix(["u","v","n","s","g"])].map(k=>{const a=kinds[k],due=a.filter(i=>P.items[i]&&P.items[i][1]<=t),fresh=a.filter(i=>!P.items[i]),rest=a.filter(i=>P.items[i]&&P.items[i][1]>t);return [...mix(due),...mix(fresh),...mix(rest)]});
+  let q=[];
+  for(let n=0;q.length<MIX&&lists.some(l=>l[n]);n++)q.push(...lists.map(l=>l[n]).filter(Boolean));
+  q=mix(q.slice(0,MIX));
+  S={q,total:q.length,done:0,first:{},right:0,missed:[],result:null,show:false,typed:[],picked:[],tiles:null,quiz:"mix",mix:true};
+  view="practice";render();scrollTo(0,0);
+}
 function ifView(){
   const w=W[S.q[0]],r=S.result,t=IFT[w.typ];
   if(S.optFor!=w.id+S.q.length){S.optFor=w.id+S.q.length;S.iopts=[w.good[0],...w.bad].sort(()=>Math.random()-.5)}
   const input=P.imode=="pick"?(r?"":S.iopts.map((o,k)=>`<button type="button" class="opt" data-a="ipick" data-v="${k}">${o}</button>`).join(""))
     :`<label for="i0">Was fehlt?</label><input id="i0" autocapitalize="none" autocorrect="off" spellcheck="false" ${r?`readonly class="${r[0]?"ok":"no"}"`:""}>`;
-  return `<div class="narrow"><div class="top"><button data-a="${S.redo?"redo":"ifs"}">✕ Beenden</button><span class="mut">${money()} · ${S.done} / ${S.total}</span></div>
+  return `<div class="narrow"><div class="top"><button data-a="${S.redo?"redo":S.mix?"home":"ifs"}">✕ Beenden</button><span class="mut">${money()} · ${S.done} / ${S.total}</span></div>
   <div class="bar"><i style="width:${S.done/S.total*100}%"></i></div>
-  <div class="card"><p class="center mut">${t.name}: ${t.was}</p><p class="sent">${w.satz.replace("___",r?`<u class="${r[0]?"good":"bad"}">${w.good[0]}</u>`:"_____")}${r?"":` <span class="mut">(${w.verb})</span>`}</p><p class="center mut">${w.de}</p>${againNote(w.id)}
+  <div class="card"><p class="sent">${w.satz.replace("___",r?`<u class="${r[0]?"good":"bad"}">${w.good[0]}</u>`:"_____")}${r?"":` <span class="mut">(${w.verb})</span>`}</p><p class="center mut">${w.de}</p>${againNote(w.id)}
   <form id="f" autocomplete="off">${input}
   ${r?`<p class="fb ${r[0]?"ok":"no"}" role="status">${r[0]?"Richtig!":"Noch nicht. Richtig ist: "+w.good[0]}</p>${r[0]?"":`<p>${t.regel}</p>`}${canTalk()?`<p class="center"><button type="button" data-a="say" data-id="${w.id}">🔊 Anhören</button></p>`:""}<button class="pri" id="go">Weiter</button>`
   :`${P.imode=="pick"?"":`<button class="pri">Prüfen</button>`}<p class="center"><button type="button" data-a="skip">Weiß ich nicht</button></p>`}</form></div></div>`;
 }
 const openErrors=()=>Object.keys(P.redo).filter(i=>P.redo[i][1]&&W[i]).sort((a,b)=>P.redo[a][0]-P.redo[b][0]);
 function redoView(){
-  const ids=openErrors(),kind={w:"Vokabel",u:"Verb",v:"Verbformen",n:"Plural",a:"Steigerung",s:"Satz",g:"Gespräch",i:"if-Satz"};
+  const ids=openErrors(),kind={w:"Vokabel",u:"Verb",v:"Verbformen",n:"Plural",s:"Satz",g:"Gespräch",i:"if-Satz"};
   return tabs()+`<div class="narrow"><h1>Wiederholen</h1><p class="mut">Hier sammeln sich deine Fehler. Was du wiederholst, verschwindet von der Liste. Der Rest bleibt für den nächsten Tag stehen.</p>
   ${ids.length?`<button class="pri" data-a="rstart">${ids.length==1?"1 Fehler":ids.length+" Fehler"} wiederholen</button>
-  <div class="card"><table>${ids.map(i=>`<tr><td>${W[i].de}</td><td class="mut">${kind[W[i].d]}</td></tr>`).join("")}</table></div>`:`<p class="card">Keine Fehler offen ✓</p>`}<p class="mut center">${note}</p></div>`;
+  <div class="card"><table>${ids.map(i=>`<tr><td>${W[i].de}</td><td class="mut">${W[i].typ=="Adv"?"Adverb":kind[W[i].d]}</td></tr>`).join("")}</table></div>`:`<p class="card">Keine Fehler offen ✓</p>`}<p class="mut center">${note}</p></div>`;
 }
 function startRedo(){
   const q=openErrors();if(!q.length)return;
@@ -930,7 +949,7 @@ function sentenceView(){
   const tile=(i,a)=>`<button type="button" data-a="${a}" data-v="${i}">${S.tiles[i]}</button>`;
   const input=P.smode=="write"?`<label for="i0">Auf Englisch</label><input id="i0" autocapitalize="sentences" autocorrect="off" spellcheck="false" ${r?`readonly class="${r[0]?"ok":"no"}"`:""}>`
     :`<div class="row chosen ${r?(r[0]?"ok":"no"):""}">${S.picked.map(i=>tile(i,"untile")).join("")}</div><div class="row pool">${r?"":S.tiles.map((_,i)=>S.picked.includes(i)?"":tile(i,"tile")).join("")}</div>`;
-  return `<div class="narrow"><div class="top"><button data-a="${S.redo?"redo":"saetze"}">✕ Beenden</button><span class="mut">${money()} · ${S.done} / ${S.total}</span></div>
+  return `<div class="narrow"><div class="top"><button data-a="${S.redo?"redo":S.mix?"home":"saetze"}">✕ Beenden</button><span class="mut">${money()} · ${S.done} / ${S.total}</span></div>
   <div class="bar"><i style="width:${S.done/S.total*100}%"></i></div>
   <div class="card"><p class="sent">${w.base}</p>${againNote(w.id)}<form id="f" autocomplete="off">${input}
   ${r?`<p class="fb ${r[0]?"ok":"no"}" role="status">${r[0]?"Richtig!":"Noch nicht. Richtig ist:"}</p><p class="forms">${W[w.id].en}</p>${canTalk()?`<p class="center"><button type="button" data-a="say" data-id="${w.id}">🔊 Anhören</button></p>`:""}<button class="pri" id="go">Weiter</button>`
@@ -1043,7 +1062,7 @@ function render(){
     S.typed.forEach((v,i)=>{const e=document.getElementById("i"+i);if(e)e.value=v});
     if((P.mode=="write"||S.quiz)&&!r)document.getElementById("i0").focus();
   }else if(view=="done"){
-    app.innerHTML=`<div class="narrow"><h1>Runde geschafft</h1><div class="card center"><p class="word">${S.right} / ${S.total}</p><p class="mut">beim ersten Versuch richtig</p><p>💰 Kontostand: <b>${euro(balance())}</b></p><p>${S.sentences||S.ifs?"Alle Sätze":"Alle Wörter"} geübt ✓</p>${!S.daily&&!S.sentences&&!S.ifs&&cur()=="v"?`<p>${tally()}</p>`:""}</div>
+    app.innerHTML=`<div class="narrow"><h1>Runde geschafft</h1><div class="card center"><p class="word">${S.right} / ${S.total}</p><p class="mut">beim ersten Versuch richtig</p><p>💰 Kontostand: <b>${euro(balance())}</b></p><p>${S.mix?"Alles":S.sentences||S.ifs?"Alle Sätze":"Alle Wörter"} geübt ✓</p>${!S.daily&&!S.sentences&&!S.ifs&&!S.mix&&cur()=="v"?`<p>${tally()}</p>`:""}</div>
     ${S.missed.length?`<h2>${S.redo?"Diese waren noch einmal falsch":"Diese kommen an einem anderen Tag wieder"}</h2><div class="card"><table>${S.missed.map(i=>`<tr><td><b>${Q(i).base}</b></td><td>${Q(i).forms.join(" – ")}</td></tr>`).join("")}</table></div>`:""}
     ${S.redo?`<button class="pri" data-a="redo">Zur Übersicht</button>`:S.ifs?`<button class="pri" data-a="iquiz">Noch eine Runde</button><p class="center"><button data-a="ifs">Zur Übersicht</button></p>`:S.sentences?`<button class="pri" data-a="sstart">Noch eine Runde</button><p class="center"><button data-a="saetze">Zur Übersicht</button></p>`:S.daily?`<p class="center">Tagesziel geschafft ✓ Morgen warten 10 neue Wörter.</p><button class="pri" data-a="daily">Zur Übersicht</button>`:`<button class="pri" data-a="${S.quiz===true?"quiz":S.quiz||"start"}">Noch eine Runde</button><p class="center"><button data-a="home">Zur Übersicht</button></p>`}</div>`;
   }else if(view=="daily"){
@@ -1079,6 +1098,7 @@ app.addEventListener("click",e=>{
   else if(a=="uquiz"){halt();P.area="u";P.set=Date.now();save();start("uquiz");scrollTo(0,0)}
   else if(a=="dstart")startDaily();
   else if(a=="iquiz")startIf();
+  else if(a=="mix"){halt();startMix()}
   else if(a=="ipick"){if(!S.result){S.typed[0]=S.iopts[v];S.result=[check(W[S.q[0]],0,S.typed[0])];grade(S.result[0]);render();document.getElementById("go").focus()}}
   else if(a=="copystate")copyState();
   else if(a=="pastestate")pasteState();

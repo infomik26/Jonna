@@ -7,18 +7,18 @@ const IF_TYPEN={
 3:{name:"Typ 3",was:"Vorbei, nicht mehr zu ändern",regel:"if + Past Perfect (had + 3. Form), would have + 3. Form",bsp:"If I had known, I would have called."},
 M:{name:"Gemischt",was:"Vergangenheit und Gegenwart in einem Satz",regel:"Früher → heute: if + Past Perfect, would + Grundform. Heute → früher: if + Simple Past, would have + 3. Form",bsp:"If I had eaten, I wouldn't be hungry now."}
 };
-const IFSAETZE=`0|If you heat ice, it ___.|melt|melts|melted/would melt|Wenn man Eis erhitzt, schmilzt es.
+const IFSAETZE=`0|If you heat ice, it ___.|melt|melts/will melt|melted/would melt|Wenn man Eis erhitzt, schmilzt es.
 0|If water ___ 100 degrees, it boils.|reach|reaches|reached/will reach|Wenn Wasser 100 Grad erreicht, kocht es.
 0|If I ___ too much coffee, I can't sleep.|drink|drink|drank/will drink|Wenn ich zu viel Kaffee trinke, kann ich nicht schlafen.
-0|If you mix blue and yellow, you ___ green.|get|get|got/would get|Wenn man Blau und Gelb mischt, bekommt man Grün.
+0|If you mix blue and yellow, you ___ green.|get|get/will get|got/would get|Wenn man Blau und Gelb mischt, bekommt man Grün.
 0|Plants die if they ___ any water.|not get|don't get|didn't get/won't get|Pflanzen sterben, wenn sie kein Wasser bekommen.
-0|If my dog is hungry, it ___.|bark|barks|barked/would bark|Wenn mein Hund hungrig ist, bellt er.
+0|If my dog is hungry, it ___.|bark|barks/will bark|barked/would bark|Wenn mein Hund hungrig ist, bellt er.
 0|If it ___, the grass gets wet.|rain|rains|rained/will rain|Wenn es regnet, wird das Gras nass.
-0|If you press this button, the light ___ on.|go|goes|went/would go|Wenn man diesen Knopf drückt, geht das Licht an.
+0|If you press this button, the light ___ on.|go|goes/will go|went/would go|Wenn man diesen Knopf drückt, geht das Licht an.
 0|My head hurts if I ___ enough.|not sleep|don't sleep|didn't sleep/won't sleep|Mein Kopf tut weh, wenn ich nicht genug schlafe.
 0|If she ___ nuts, she feels sick.|eat|eats|ate/will eat|Wenn sie Nüsse isst, wird ihr schlecht.
-0|If people don't eat, they ___ hungry.|get|get|got/would get|Wenn Menschen nicht essen, werden sie hungrig.
-0|If you touch fire, it ___.|hurt|hurts|would hurt/has hurt|Wenn man Feuer anfasst, tut es weh.
+0|If people don't eat, they ___ hungry.|get|get/will get|got/would get|Wenn Menschen nicht essen, werden sie hungrig.
+0|If you touch fire, it ___.|hurt|hurts/will hurt|would hurt/has hurt|Wenn man Feuer anfasst, tut es weh.
 0|If babies ___ tired, they cry.|be|are|were/will be|Wenn Babys müde sind, weinen sie.
 0|If he has time, he always ___ breakfast.|make|makes|made/would make|Wenn er Zeit hat, macht er immer Frühstück.
 0|If you ___ sugar in hot tea, it disappears.|put|put|puts/will put|Wenn man Zucker in heißen Tee gibt, verschwindet er.
@@ -82,3 +82,46 @@ M|If I were braver, I ___ her yesterday.|ask|would have asked|would ask/had aske
 M|If you were more careful, you ___ your phone yesterday.|not lose|wouldn't have lost|wouldn't lose/hadn't lost|Wenn du vorsichtiger wärst, hättest du gestern dein Handy nicht verloren.
 M|If I didn't have a cat, I ___ on holiday last summer.|go|would have gone|would go/had gone|Wenn ich keine Katze hätte, wäre ich letzten Sommer in den Urlaub gefahren.
 M|If he ___ so shy, he would have danced at the party last night.|not be|weren't/wasn't/hadn't been|isn't/wouldn't be|Wenn er nicht so schüchtern wäre, hätte er gestern Abend auf der Party getanzt.`;
+
+// Adverbien (gleiches Format, Typ "Adv"). Manchmal ist das Adjektiv richtig, manchmal das Adverb. Wird unter „Durcheinander“ geübt.
+if(typeof IF_TYPEN!="undefined")IF_TYPEN.Adv={name:"Adverbien",was:"",regel:"Wie tut man etwas? → Adverb, meist mit -ly (quick → quickly). Wie ist jemand oder etwas? → Adjektiv ohne -ly. Ausnahmen: good → well, fast → fast, hard → hard.",bsp:"She sings beautifully."};
+const ADVERBIEN=`Adv|She sings ___.|beautiful|beautifully|beautiful/beauty|Sie singt schön.
+Adv|He runs very ___.|quick|quickly|quick/quicken|Er rennt sehr schnell.
+Adv|Please speak ___.|slow|slowly/slow|slowness/slowest|Bitte sprich langsam.
+Adv|My sister speaks English ___.|good|well|good/goodly|Meine Schwester spricht gut Englisch.
+Adv|This is a ___ book.|good|good|well/goodly|Das ist ein gutes Buch.
+Adv|He drives too ___.|fast|fast|fastly/fasten|Er fährt zu schnell.
+Adv|They work very ___.|hard|hard|hardly/harden|Sie arbeiten sehr hart.
+Adv|She opened the door ___.|quiet|quietly|quiet/quieten|Sie öffnete leise die Tür.
+Adv|The baby is very ___.|quiet|quiet|quietly/quieten|Das Baby ist sehr ruhig.
+Adv|The children are playing ___.|happy|happily|happy/happiness|Die Kinder spielen fröhlich.
+Adv|The children are ___.|happy|happy|happily/happiness|Die Kinder sind glücklich.
+Adv|He carried the glass ___.|careful|carefully|careful/care|Er trug das Glas vorsichtig.
+Adv|Be ___! The water is hot.|careful|careful|carefully/care|Sei vorsichtig! Das Wasser ist heiß.
+Adv|He answered the question ___.|easy|easily|easy/easyly|Er beantwortete die Frage mit Leichtigkeit.
+Adv|The test was ___.|easy|easy|easily/easyly|Der Test war einfach.
+Adv|She smiled ___ at me.|nice|nicely|nice/nicety|Sie lächelte mich nett an.
+Adv|He shouted ___ at the dog.|angry|angrily|angry/anger|Er schrie den Hund wütend an.
+Adv|The teacher looks ___ today.|angry|angry|angrily/anger|Der Lehrer sieht heute wütend aus.
+Adv|He played ___ in the last match.|bad|badly|bad/badness|Er hat im letzten Spiel schlecht gespielt.
+Adv|The weather is ___ today.|bad|bad|badly/badness|Das Wetter ist heute schlecht.
+Adv|The sun is shining ___.|bright|brightly/bright|brightness/brighten|Die Sonne scheint hell.
+Adv|She waited ___ for the bus.|patient|patiently|patient/patience|Sie wartete geduldig auf den Bus.
+Adv|He asked ___ for some water.|polite|politely|polite/politeness|Er bat höflich um etwas Wasser.
+Adv|The boy is very ___.|polite|polite|politely/politeness|Der Junge ist sehr höflich.
+Adv|The car stopped ___.|sudden|suddenly|sudden/suddenness|Das Auto hielt plötzlich an.
+Adv|It rained ___ all day.|heavy|heavily|heavy/heaviness|Es regnete den ganzen Tag stark.
+Adv|This bag is ___.|heavy|heavy|heavily/heaviness|Diese Tasche ist schwer.
+Adv|I ___ forgot my homework.|complete|completely|complete/completion|Ich habe meine Hausaufgaben völlig vergessen.
+Adv|She dances ___.|perfect|perfectly|perfect/perfection|Sie tanzt perfekt.
+Adv|He got up ___ this morning.|early|early|earlily/earliness|Er ist heute Morgen früh aufgestanden.
+Adv|We arrived ___ at the station.|late|late|lately/lateness|Wir kamen zu spät am Bahnhof an.
+Adv|They live ___ together.|peaceful|peacefully|peaceful/peace|Sie leben friedlich zusammen.
+Adv|The dog barked ___.|loud|loudly/loud|loudness/louden|Der Hund bellte laut.
+Adv|The soup tastes ___.|good|good|well/goodly|Die Suppe schmeckt gut.
+Adv|Can you see the board ___?|clear|clearly|clear/clearness|Kannst du die Tafel deutlich sehen?
+Adv|He was ___ injured in the accident.|serious|seriously|serious/seriousness|Er wurde bei dem Unfall schwer verletzt.
+Adv|She is a ___ singer.|wonderful|wonderful|wonderfully/wonder|Sie ist eine wunderbare Sängerin.
+Adv|___, nobody was hurt.|lucky|Luckily|Lucky/Luck|Zum Glück wurde niemand verletzt.
+Adv|The film was ___ good.|real|really|real/reality|Der Film war wirklich gut.
+Adv|He closed the window ___.|gentle|gently|gentle/gentleness|Er schloss sanft das Fenster.`;
